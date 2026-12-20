@@ -61,6 +61,9 @@ table{border-collapse:collapse;width:100%;background:white}
 .matchWinner.paula{background:#ffc0d8;color:#6a2040}
 .matchCountTable th{white-space:normal;text-align:center}
 .matchCountTable td:not(:first-child){text-align:center}
+.matchCountTable .totalsRow td{font-weight:700}
+.matchCountTable td.donWinCount{background:#a8d4ff;color:#123c68}
+.matchCountTable td.paulaWinCount{background:#ffc0d8;color:#6a2040}
 .matchScores{padding:5px 8px;line-height:1.8;white-space:normal}
 .finishRow{display:flex;justify-content:flex-end;margin:10px 0 14px}
 
@@ -86,7 +89,7 @@ table{border-collapse:collapse;width:100%;background:white}
 </head>
 <body>
 <header>
- <div class="titleline"><div class="version">b1v28</div><h1>U&nbsp; N O&nbsp; !</h1><button type="button" class="gear" id="gearButton" aria-label="Import or export scores" title="Import or export scores">⚙</button></div>
+ <div class="titleline"><div class="version">b1v29</div><h1>U&nbsp; N O&nbsp; !</h1><button type="button" class="gear" id="gearButton" aria-label="Import or export scores" title="Import or export scores">⚙</button></div>
  <nav aria-label="Main menu">
   <button id="menuMatches" data-menu="matches">Matches</button>
   <button id="menuGames" data-menu="games">Games</button>
@@ -123,7 +126,7 @@ table{border-collapse:collapse;width:100%;background:white}
 </dialog>
 <input id="importFileInput" type="file" accept=".json,application/json" hidden>
 <main id="displayArea">
- <img id="hero" src="./uno-reverse-pack.jpg?v=b1v28" alt="UNO Reverse Pack">
+ <img id="hero" src="./uno-reverse-pack.jpg?v=b1v29" alt="UNO Reverse Pack">
  <button id="heroButton" aria-label="Start or continue match"></button>
  <section id="matchesScreen" class="screen"><h2>Matches</h2><div id="matchesTable"></div></section>
  <section id="gamesScreen" class="screen"><div class="screenHeading"><h2>Games</h2><span id="activeTurn"></span></div><div id="gameScreenContent"></div></section>
@@ -290,11 +293,20 @@ function showMatchCount(){
    if(winner==="Don")c.don++;
    else if(winner==="Paula")c.paula++;
  }
+ const totals={total:0,don:0,paula:0};
+ for(const c of counts.values()){
+   totals.total+=c.total;totals.don+=c.don;totals.paula+=c.paula;
+ }
+ function countRow(label,c,isTotal=false){
+   const donLeads=c.don>c.paula;
+   return `<tr${isTotal?' class="totalsRow"':''}><td>${escapeHtml(label)}</td><td>${c.total}</td><td${donLeads?' class="donWinCount"':''}>${c.don}</td><td${donLeads?'':' class="paulaWinCount"'}>${c.paula}</td></tr>`;
+ }
  let html='<h2>Match Count</h2>';
- if(!counts.size){html+='<div class="notice">No matches recorded.</div>';$("matchesTable").innerHTML=html;return;}
  html+='<table class="matchCountTable"><thead><tr><th>Date</th><th>Number of matches</th><th>Wins: Don</th><th>Wins: Paula</th></tr></thead><tbody>';
- for(const [date,c] of counts)html+=`<tr><td>${escapeHtml(date)}</td><td>${c.total}</td><td>${c.don}</td><td>${c.paula}</td></tr>`;
+ html+=countRow("Totals",totals,true);
+ for(const [date,c] of counts)html+=countRow(date,c);
  html+='</tbody></table>';
+ if(!counts.size)html+='<div class="notice">No matches recorded.</div>';
  $("matchesTable").innerHTML=html;
 }
 
@@ -481,7 +493,7 @@ keepScreenAwake();
 
 if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
  try{
-   const registration=await navigator.serviceWorker.register("./sw.js?v=b1v28",{updateViaCache:"none"});
+   const registration=await navigator.serviceWorker.register("./sw.js?v=b1v29",{updateViaCache:"none"});
    registration.update().catch(()=>{});
  }catch(e){console.warn("Service worker update failed",e);}
 });
