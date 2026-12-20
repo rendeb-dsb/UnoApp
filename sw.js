@@ -1,4 +1,4 @@
-const CACHE="unoapp-b1v27";
+const CACHE="unoapp-b1v28";
 const ASSETS=["./", "./index.html", "./manifest.json", "./uno-reverse-pack.jpg", "./sounds/index.json"];
 const OPTIONAL_SOUNDS=["./sounds/Paula_Big_Loser.mp3", "./sounds/Paula_Lost_Again_Loser.mp3", "./sounds/Paula_Uno_Master.mp3", "./sounds/Sorry%20to%20see%20you%20lose%2C%20Don.mp3"];
 self.addEventListener("install",event=>{

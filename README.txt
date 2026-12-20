@@ -1,3 +1,5 @@
-UnoApp b1v27
+UnoApp b1v28
 Upload contents to existing repository root, preserving sounds/.
 Sound matching is case-insensitive by losing player. Public GitHub contents API refreshes inventory on launch and focus; bundled sounds/index.json is the fallback if offline or rate limited. Update that JSON list for offline fallback when adding sounds. Existing database and settings retained. Export a backup before updating.
+
+Matches/List: completed match winner appears beside the yellow time cell. Matches/Count: daily wins for Don and Paula, excluding incomplete matches from win totals.
