@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="unoapp-build" content="b1v32">
 <meta name="theme-color" content="#b51224">
 <link rel="manifest" href="manifest.json">
 <title>U N O !</title>
@@ -89,7 +90,7 @@ table{border-collapse:collapse;width:100%;background:white}
 </head>
 <body>
 <header>
- <div class="titleline"><div class="version">b1v31</div><h1>U&nbsp; N O&nbsp; !</h1><button type="button" class="gear" id="gearButton" aria-label="Import or export scores" title="Import or export scores">⚙</button></div>
+ <div class="titleline"><div class="version">b1v32</div><h1>U&nbsp; N O&nbsp; !</h1><button type="button" class="gear" id="gearButton" aria-label="Import or export scores" title="Import or export scores">⚙</button></div>
  <nav aria-label="Main menu">
   <button id="menuMatches" data-menu="matches">Matches</button>
   <button id="menuGames" data-menu="games">Games</button>
@@ -98,6 +99,7 @@ table{border-collapse:collapse;width:100%;background:white}
  </nav>
  <div id="matchesSubnav" class="subnav"><button id="listMatches">List</button><button id="countMatches">Count</button></div>
 </header>
+<div id="cacheRepairStatus" class="notice" role="status" hidden></div>
 <section id="messageArea">
  <div id="statusMessage">Let's Play UNO!</div>
  <div id="summary" style="display:none">Games played: 0 &nbsp; | &nbsp; Don's score: 0 &nbsp; | &nbsp; Paula's loses: 0</div>
@@ -126,7 +128,7 @@ table{border-collapse:collapse;width:100%;background:white}
 </dialog>
 <input id="importFileInput" type="file" accept=".json,application/json" hidden>
 <main id="displayArea">
- <img id="hero" src="./uno-reverse-pack.jpg?v=b1v31" alt="UNO Reverse Pack">
+ <img id="hero" src="./uno-reverse-pack.jpg?v=b1v32" alt="UNO Reverse Pack">
  <button id="heroButton" aria-label="Start or continue match"></button>
  <section id="matchesScreen" class="screen"><h2>Matches</h2><div id="matchesTable"></div></section>
  <section id="gamesScreen" class="screen"><div class="screenHeading"><h2>Games</h2><span id="activeTurn"></span></div><div id="gameScreenContent"></div></section>
@@ -492,12 +494,47 @@ window.addEventListener("pageshow",keepScreenAwake);
 document.addEventListener("pointerdown",keepScreenAwake,{passive:true});
 keepScreenAwake();
 
-if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
- try{
-   const registration=await navigator.serviceWorker.register("./sw.js?v=b1v31",{updateViaCache:"none"});
-   registration.update().catch(()=>{});
- }catch(e){console.warn("Service worker update failed",e);}
-});
+// A fresh repair URL can reach this code even if an old worker cached the wrong app.
+const repairMode=new URLSearchParams(location.search).get("repair")==="132";
+const repairStatus=$("cacheRepairStatus");
+const appScope=new URL("./",location.href);
+const workerUrl=new URL("sw.js?v=b1v32",appScope).href;
+function showRepairStatus(message,ready=false){
+ if(!repairMode)return;
+ repairStatus.hidden=false;
+ repairStatus.textContent=message;
+ if(ready){
+   const link=document.createElement("a");
+   link.href=appScope.href;
+   link.textContent=" Open normal UnoApp";
+   repairStatus.appendChild(link);
+ }
+}
+function verifyRepairController(){
+ const ready=navigator.serviceWorker.controller?.scriptURL===workerUrl;
+ if(ready)showRepairStatus("Cache repair ready.",true);
+ return ready;
+}
+if(repairMode)showRepairStatus("Checking UnoApp cache repair…");
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",verifyRepairController);
+ window.addEventListener("load",async()=>{
+  try{
+   // Must replace any previous worker registered for this same directory.
+   const registration=await navigator.serviceWorker.register(workerUrl,{scope:appScope.href,updateViaCache:"none"});
+   if(!verifyRepairController()){
+    const watch=worker=>worker?.addEventListener("statechange",()=>{
+     if(worker.state==="redundant"&&!verifyRepairController())showRepairStatus("Cache repair did not complete. Check the GitHub deployment and retry.");
+     else verifyRepairController();
+    });
+    watch(registration.installing);
+    registration.addEventListener("updatefound",()=>watch(registration.installing));
+    if(repairMode)registration.update().catch(()=>{});
+    setTimeout(()=>{if(!verifyRepairController())showRepairStatus("Cache repair is not yet active. Reload this repair address after deployment finishes.");},15000);
+   }
+  }catch(e){console.warn("Service worker update failed",e);showRepairStatus("Cache repair could not start. Check your connection and reload this address.");}
+ });
+}else if(repairMode)showRepairStatus("This browser does not support service workers.");
 </script>
 </body>
 </html>
